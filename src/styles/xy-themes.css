@@ -1,0 +1,121 @@
+/**
+ * ReactFlow (XYFlow) theme variables mapped to shadcn themes
+ * Syncs ReactFlow styling with the global theme system
+ */
+
+/* Base light theme */
+:root {
+  --xy-node-color: var(--foreground);
+  --xy-node-background-color: var(--card);
+  --xy-node-border: var(--border);
+  --xy-node-border-radius: var(--radius);
+  --xy-node-boxshadow-hover: 0 1px 4px 1px rgb(0 0 0 / 8%);
+  --xy-node-boxshadow-selected: 0 0 0 0.5px var(--primary);
+
+  --xy-handle-background-color: var(--muted);
+  --xy-handle-border-color: var(--border);
+
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-edge-stroke-width: 1;
+  --xy-edge-stroke-width-selected: 2;
+
+  --xy-connectionline-stroke: var(--primary);
+  --xy-connectionline-stroke-width: 1;
+
+  --xy-background-color: var(--background);
+  --xy-background-pattern-color: var(--muted);
+
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--accent-foreground);
+  --xy-controls-button-border-color: var(--border);
+
+  --xy-minimap-background-color: var(--card);
+  --xy-minimap-mask-background-color: var(--muted);
+  --xy-minimap-mask-stroke-color: var(--border);
+  --xy-minimap-node-background-color: var(--muted);
+  --xy-minimap-node-stroke-color: var(--border);
+
+  --xy-attribution-background-color: var(--card);
+  --xy-attribution-color: var(--muted-foreground);
+}
+
+/* Dark theme */
+.dark {
+  --xy-node-boxshadow-hover: 0 1px 4px 1px rgb(255 255 255 / 10%);
+  --xy-background-pattern-color: var(--muted);
+}
+
+/* Cool tone theme */
+.cool-tone {
+  --xy-node-boxshadow-hover: 0 1px 4px 1px oklch(0.7 0.15 195 / 15%);
+  --xy-edge-stroke: oklch(0.65 0.1 195);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-connectionline-stroke: var(--primary);
+  --xy-background-pattern-color: oklch(0.25 0.035 250);
+}
+
+/* Warm tone theme */
+.warm-tone {
+  --xy-node-boxshadow-hover: 0 1px 4px 1px oklch(0.85 0.18 110 / 15%);
+  --xy-edge-stroke: oklch(0.75 0.12 100);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-connectionline-stroke: var(--primary);
+  --xy-background-pattern-color: oklch(0.24 0.02 75);
+}
+
+/* Minimal dark theme */
+.minimal-dark {
+  --xy-node-boxshadow-hover: 0 1px 4px 1px rgb(255 255 255 / 5%);
+  --xy-background-pattern-color: oklch(0.18 0 0);
+  --xy-edge-stroke: oklch(0.5 0 0);
+  --xy-edge-stroke-selected: var(--primary);
+}
+
+/* Smooth transitions when switching themes */
+.react-flow {
+  transition: background-color 0.2s ease;
+}
+
+.react-flow__node {
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.react-flow__edge-path {
+  transition: stroke 0.2s ease;
+}
+
+.react-flow__controls button {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Panel transparent background */
+.react-flow__panel {
+  background-color: transparent;
+}
+
+/* Edge interaction styles */
+.react-flow__edge-path {
+  cursor: pointer;
+}
+
+.react-flow__edge-path:hover {
+  stroke: var(--xy-edge-stroke-selected);
+  stroke-width: calc(var(--xy-edge-stroke-width) + 1);
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--xy-edge-stroke-selected);
+  stroke-width: var(--xy-edge-stroke-width-selected);
+}
+
+/* Add visible remove button on selected edges */
+.react-flow__edge.selected .react-flow__edge-textbg {
+  fill: var(--primary);
+}
+
+.react-flow__edge.selected .react-flow__edge-text {
+  fill: var(--primary-foreground);
+}
