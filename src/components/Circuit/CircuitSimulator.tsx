@@ -22,6 +22,7 @@ import { ThemeSwitcher } from '../ThemeSwitcher/ThemeSwitcher'
 import { useReactFlowTheme } from '../../hooks/useReactFlowTheme'
 import { CircuitAnalysisPanel } from './Analysis/CircuitAnalysisPanel'
 import { analyzeCircuitAdvanced } from '@/utils/advancedCircuitAnalyzer'
+import { CircuitAnalysisProvider } from '@/contexts/CircuitAnalysisContext'
 
 const nodeTypes = {
   led: LedNode,
@@ -33,7 +34,7 @@ const nodeTypes = {
   lightbulb: LightBulbNode,
 }
 
-export function SimpleSeriesCircuit() {
+export function CircuitSimulator() {
   // Initial nodes - all components on canvas, ready for dynamic connections
   // Click and drag from handles to create connections manually!
   const initialNodes: Node[] = [
@@ -86,6 +87,100 @@ export function SimpleSeriesCircuit() {
       data: {},
     },
   ]
+
+  
+  const withLednewinitNodes: Node[] = [
+    {
+        id: "battery",
+        type: "battery",
+        position: {
+            x: -255,
+            y: 345
+        },
+        data: {
+            voltage: 12,
+            calculated: false
+        }
+    },
+    {
+        id: "switch",
+        type: "switch",
+        position: {
+            x: -60,
+            y: 315
+        },
+        data: {
+            closed: true,
+            onToggle: undefined // Will be set later
+        }
+    },
+    {
+        id: "resistor",
+        type: "resistor",
+        position: {
+            x: 150,
+            y: 310
+        },
+        data: {
+            resistance: 10,
+            calculated: false
+        }
+    },
+    {
+        id: "lightbulb1",
+        type: "led",
+        position: {
+            x: 350,
+            y: 400
+        },
+        data: {
+            ratedVoltage: 12,
+            powerRating: 6,
+            calculated: false
+        }
+    },
+    {
+        id: "ground",
+        type: "ground",
+        position: {
+            x: 240,
+            y: 570
+        },
+        data: {}
+    }
+  ]
+
+    const ledInitialEdges: Edge[] = [
+    {
+        "source": "battery",
+        "target": "switch",
+        "animated": false,
+        "id": "xy-edge__battery-switch",
+        type:"smoothstep"
+    },
+    {
+        "source": "switch",
+        "target": "resistor",
+        "animated": false,
+        "id": "xy-edge__switch-resistor",
+        type:"smoothstep"
+    },
+    {
+        "source": "resistor",
+        "target": "lightbulb1",
+        "animated": false,
+        "id": "xy-edge__resistor-lightbulb1",
+        type:"smoothstep"
+    },
+    {
+        "source": "lightbulb1",
+        "target": "ground",
+        "animated": false,
+        "id": "xy-edge__lightbulb1-ground",
+        type:"smoothstep"
+    }
+  ]
+
 
   const newinitNodes: Node[] = [
     {
@@ -182,7 +277,7 @@ export function SimpleSeriesCircuit() {
 
 
 
-  const [nodes, setNodes, onNodesChange] = useNodesState(newinitNodes)
+  const [nodes, setNodes, onNodesChange] = useNodesState(withLednewinitNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
   const colorMode = useReactFlowTheme();
   const edgeReconnectSuccessful = useRef(true);
@@ -223,14 +318,16 @@ export function SimpleSeriesCircuit() {
     const isClosed = switchNode?.data?.closed ?? true
 
     setEdges((eds) =>
-      eds.map((edge) => ({
-        ...edge,
-        animated: isClosed,
-        style: {
-          ...edge.style,
-          strokeWidth: isClosed ? 3 : 2,
-        }
-      }))
+      eds.map((edge) => {
+        return {
+          ...edge,
+          animated: isClosed as boolean,
+          style: {
+            ...edge.style,
+            strokeWidth: isClosed ? 3 : 2,
+          }
+        } as Edge
+      })
     )
   }, [nodes, setEdges])
 
@@ -289,7 +386,8 @@ export function SimpleSeriesCircuit() {
       kvlEquation: '',
       ohmsLawSteps: [],
       resistors: [],
-      lightBulbs: []
+      lightBulbs: [],
+      leds: []
     }
   }, [nodes, edges])
 
@@ -335,34 +433,36 @@ export function SimpleSeriesCircuit() {
   }, [nodes, circuitAnalysis])
 
   return (
-    <>
-      {/* Circuit Canvas */}
-      <div className="h-full flex-1">
-        <ReactFlow
-          nodes={enrichedNodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          nodeTypes={nodeTypes}
-          edgesFocusable={true}
-          fitView
-          attributionPosition="bottom-left"
-          colorMode={colorMode}
-          onReconnect={onReconnect}
-          onReconnectStart={onReconnectStart}
-          onReconnectEnd={onReconnectEnd}
-        >
-          <Panel position="top-right">
-            <ThemeSwitcher />
-          </Panel>
-          <Controls />
-          <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
-        </ReactFlow>
-      </div>
+    <CircuitAnalysisProvider analysis={circuitAnalysis}>
+      <>
+        {/* Circuit Canvas */}
+        <div className="h-full flex-1">
+          <ReactFlow
+            nodes={enrichedNodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            nodeTypes={nodeTypes}
+            edgesFocusable={true}
+            fitView
+            attributionPosition="bottom-left"
+            colorMode={colorMode}
+            onReconnect={onReconnect}
+            onReconnectStart={onReconnectStart}
+            onReconnectEnd={onReconnectEnd}
+          >
+            <Panel position="top-right">
+              <ThemeSwitcher />
+            </Panel>
+            <Controls />
+            <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+          </ReactFlow>
+        </div>
 
-      {/* Circuit Analysis Panel */}
-      <CircuitAnalysisPanel circuitState={circuitAnalysis} />
-    </>
+        {/* Circuit Analysis Panel */}
+        <CircuitAnalysisPanel circuitState={circuitAnalysis} />
+      </>
+    </CircuitAnalysisProvider>
   )
 }

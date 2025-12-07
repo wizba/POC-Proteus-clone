@@ -14,6 +14,7 @@ export interface CircuitAnalysisResult {
   powerBattery: number
   resistors: Array<{ id: string; resistance: number; voltage: number; power: number; current: number }>
   lightBulbs: Array<{ id: string; resistance: number; voltage: number; power: number; current: number; ratedVoltage: number; powerRating: number }>
+  leds: Array<{ id: string; forwardVoltage: number; voltage: number; current: number; power: number; color: string }>
   kvlEquation: string
   ohmsLawSteps: string[]
 }
@@ -71,6 +72,9 @@ export function analyzeCircuitAdvanced(nodes: Node[], edges: Edge[]): CircuitAna
     }
   })
 
+  // Find LEDs in circuit
+  const leds = nodes.filter(n => n.type === 'led')
+
   // If switch is open, no current flows
   if (hasSwitch && !switchClosed) {
     const totalResistance = resistors.reduce((sum, r) => sum + (r.data.resistance || 0), 0) +
@@ -103,6 +107,14 @@ export function analyzeCircuitAdvanced(nodes: Node[], edges: Edge[]): CircuitAna
         ratedVoltage: b.ratedVoltage,
         powerRating: b.powerRating
       })),
+      leds: leds.map(l => ({
+        id: l.id,
+        forwardVoltage: l.data.forwardVoltage || 2.0,
+        voltage: 0,
+        current: 0,
+        power: 0,
+        color: l.data.color || 'red'
+      })),
       kvlEquation: '',
       ohmsLawSteps: []
     }
@@ -112,7 +124,7 @@ export function analyzeCircuitAdvanced(nodes: Node[], edges: Edge[]): CircuitAna
   const graph = buildCircuitGraph(nodes, edges)
 
   // Detect circuit topology and calculate
-  const result = analyzeCircuitTopology(graph, battery, ground, resistors, lightBulbsWithResistance, led, batteryVoltage, ledForwardVoltage)
+  const result = analyzeCircuitTopology(graph, battery, ground, resistors, lightBulbsWithResistance, leds, batteryVoltage, ledForwardVoltage)
 
   return {
     hasSwitch,
@@ -162,23 +174,23 @@ function analyzeCircuitTopology(
   ground: Node,
   resistors: Node[],
   lightBulbsWithResistance: any[],
-  led: Node | undefined,
+  leds: Node[],
   batteryVoltage: number,
   ledForwardVoltage: number
 ): Omit<CircuitAnalysisResult, 'hasSwitch' | 'switchClosed'> {
 
   // Check if circuit is purely series
   if (isSeriesCircuit(graph, battery, ground)) {
-    return analyzeSeriesCircuit(resistors, lightBulbsWithResistance, batteryVoltage, ledForwardVoltage)
+    return analyzeSeriesCircuit(resistors, lightBulbsWithResistance, leds, batteryVoltage, ledForwardVoltage)
   }
 
   // Check if circuit has parallel branches
   if (hasParallelBranches(graph, battery, ground)) {
-    return analyzeParallelCircuit(graph, battery, ground, resistors, lightBulbsWithResistance, led, batteryVoltage, ledForwardVoltage)
+    return analyzeParallelCircuit(graph, battery, ground, resistors, lightBulbsWithResistance, leds, batteryVoltage, ledForwardVoltage)
   }
 
   // Fallback to series analysis
-  return analyzeSeriesCircuit(resistors, lightBulbsWithResistance, batteryVoltage, ledForwardVoltage)
+  return analyzeSeriesCircuit(resistors, lightBulbsWithResistance, leds, batteryVoltage, ledForwardVoltage)
 }
 
 /**
@@ -247,6 +259,7 @@ function hasParallelBranches(graph: CircuitGraph, battery: Node, ground: Node): 
 function analyzeSeriesCircuit(
   resistors: Node[],
   lightBulbsWithResistance: any[],
+  leds: Node[],
   batteryVoltage: number,
   ledForwardVoltage: number
 ): Omit<CircuitAnalysisResult, 'hasSwitch' | 'switchClosed'> {
@@ -287,6 +300,21 @@ function analyzeSeriesCircuit(
     }
   })
 
+  // Calculate values for LEDs
+  const ledDetails = leds.map(l => {
+    const forwardVoltage = l.data.forwardVoltage || 2.0
+    const voltage = forwardVoltage // LEDs have fixed voltage drop
+    const power = current * voltage
+    return {
+      id: l.id,
+      forwardVoltage,
+      voltage,
+      current,
+      power,
+      color: l.data.color || 'red'
+    }
+  })
+
   const voltageAcrossResistor = resistorDetails.reduce((sum, r) => sum + r.voltage, 0)
   const powerResistor = resistorDetails.reduce((sum, r) => sum + r.power, 0)
   const voltageAcrossLED = ledForwardVoltage
@@ -315,6 +343,7 @@ function analyzeSeriesCircuit(
     powerBattery,
     resistors: resistorDetails,
     lightBulbs: lightBulbDetails,
+    leds: ledDetails,
     kvlEquation,
     ohmsLawSteps
   }
@@ -329,7 +358,7 @@ function analyzeParallelCircuit(
   ground: Node,
   resistors: Node[],
   lightBulbsWithResistance: any[],
-  led: Node | undefined,
+  leds: Node[],
   batteryVoltage: number,
   ledForwardVoltage: number
 ): Omit<CircuitAnalysisResult, 'hasSwitch' | 'switchClosed'> {
@@ -459,6 +488,21 @@ function analyzeParallelCircuit(
   const powerLED = totalCurrent * ledForwardVoltage
   const powerBattery = totalCurrent * batteryVoltage
 
+  // Calculate values for LEDs
+  const ledDetails = leds.map(l => {
+    const forwardVoltage = l.data.forwardVoltage || 2.0
+    const voltage = forwardVoltage // LEDs have fixed voltage drop
+    const power = totalCurrent * voltage
+    return {
+      id: l.id,
+      forwardVoltage,
+      voltage,
+      current: totalCurrent,
+      power,
+      color: l.data.color || 'red'
+    }
+  })
+
   return {
     batteryVoltage,
     totalResistance,
@@ -471,6 +515,7 @@ function analyzeParallelCircuit(
     powerBattery,
     resistors: resistorDetails,
     lightBulbs: lightBulbDetails,
+    leds: ledDetails,
     kvlEquation: 'Mixed topology - see individual component values',
     ohmsLawSteps: [
       `Total Current: ${totalCurrent.toFixed(4)}A`,

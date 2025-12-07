@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MathJaxContext } from 'better-react-mathjax'
 import './App.css'
 import { Example } from './components/Example/Example'
-import { SimpleSeriesCircuit } from './components/Circuit/SimpleSeriesCircuit'
+import { CircuitSimulator } from './components/Circuit/CircuitSimulator'
 
 function App() {
   const [view, setView] = useState<'circuit' | 'components'>('circuit')
@@ -33,7 +33,7 @@ function App() {
           </Button>
         </div> */}
 
-        {view === 'circuit' ? <div className='flex flex-1 h-full'><SimpleSeriesCircuit /></div> : <Example />}
+        {view === 'circuit' ? <div className='flex flex-1 h-full'><CircuitSimulator /></div> : <Example />}
       </div>
     </MathJaxContext>
   )

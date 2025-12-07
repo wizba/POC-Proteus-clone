@@ -21,7 +21,7 @@ export function SwitchNode({ data }: SwitchNodeProps) {
 
     // Sync with external data changes
     useEffect(() => {
-        setIsClosed(data.closed ?? true)
+        (()=>setIsClosed(data.closed ?? true))()
     }, [data.closed])
 
     const handleToggle = () => {
